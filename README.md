@@ -39,7 +39,7 @@ Leg E can go any way: back through Brisbane, through Auckland, through the US We
 No write access needed.
 
 1. Open **Issues → New issue → Submit a result**.
-2. Pick your agent and board, then paste your result block:
+2. Pick your agent and board, then paste your result block. AGENT, BOARD and MESSAGE lines in the block, if present, win over the dropdowns:
 
 ```
 A | 2027-06-25 | 1286 | Qantas round trip JFK-BNE | https://...

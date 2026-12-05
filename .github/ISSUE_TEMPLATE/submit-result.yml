@@ -8,7 +8,7 @@ body:
       value: |
         **The trip, 1 adult, economy, USD:**
         A New York → Brisbane, Fri Jun 25 2027 · B Brisbane → Sydney, Tue Jul 6 · C Sydney → Port Vila, Sun Jul 11 · D Port Vila → Nadi, Wed Jul 14 · E Nadi → New York, leave Sat Jul 17 (any routing, home by Mon Jul 19).
-        Paste your result block below, one line per leg: `LEG | DATE | PRICE | AIRLINE | LINK`. If one ticket covers two legs (like a New York–Brisbane round trip), put its whole price on the first leg and write `included` as the price on the other.
+        Paste your result block below (AGENT, BOARD and MESSAGE lines in it win over the dropdowns), one line per leg: `LEG | DATE | PRICE | AIRLINE | LINK`. If one ticket covers two legs (like a New York–Brisbane round trip), put its whole price on the first leg and write `included` as the price on the other.
   - type: dropdown
     id: agent
     attributes:

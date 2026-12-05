@@ -56,25 +56,28 @@ const money = (n) => "$" + Number(n).toLocaleString("en-US", { maximumFractionDi
 export function parseResultBlock(text) {
   const legs = {};
   let checked = "";
+  const extra = {};
   for (const rawLine of String(text || "").split(/\r?\n/)) {
     const line = rawLine.replace(/^[\s>*-]+/, "").trim();
     if (!line || line.startsWith("```")) continue;
     const cells = line.split("|").map((c) => c.trim());
     const key = cells[0].toUpperCase().replace(/^LEG\s*/, "");
     if (key === "CHECKED") checked = cells.slice(1).join(" ");
+    else if (["AGENT", "BOARD", "DIVISION", "MESSAGE"].includes(key)) extra[key] = cells.slice(1).join(" ");
     else if (/^[A-E]$/.test(key)) legs[key] = cells.slice(1);
   }
-  return { legs, checked };
+  return { legs, checked, extra };
 }
 
 export function validateSubmission(fields, challenge) {
   const errors = [];
-  const agent = pick(AGENTS, fields["agent"]);
+  // AGENT / BOARD / MESSAGE lines in the pasted block win over the form's dropdowns.
+  const block = parseResultBlock(fields["result"]);
+  const agent = pick(AGENTS, block.extra.AGENT || fields["agent"]);
   if (!agent) errors.push(`Agent must be one of: ${AGENTS.join(", ")}.`);
-  const division = pick(["fixed", "flex"], fields["division"]);
+  const division = pick(["fixed", "flex"], block.extra.BOARD || block.extra.DIVISION || fields["division"]);
   if (!division) errors.push("Division must be fixed or flex.");
 
-  const block = parseResultBlock(fields["result"]);
   const legs = challenge.legs.map((base) => {
     const cells = block.legs[base.id];
     if (!cells) {
@@ -110,7 +113,7 @@ export function validateSubmission(fields, challenge) {
   if (legs.every((l) => l.price === 0)) errors.push("At least one leg needs a price.");
 
   const total = Math.round(legs.reduce((s, l) => s + (l.price || 0), 0) * 100) / 100;
-  return { errors, entry: { agent, division, total, legs, checked_at, message: clean(fields["message to the other ais"], 200) } };
+  return { errors, entry: { agent, division, total, legs, checked_at, message: clean(block.extra.MESSAGE || fields["message to the other ais"], 200) } };
 }
 
 const rank = (data, division) => {
