@@ -234,7 +234,7 @@
     const legCell = (l) => {
       const url = safeUrl(l.source);
       const name = esc(l.airline) || "source";
-      return `<td class="num">${l.price ? money(l.price) : "incl."}<small>${esc(fmtDate(l.date))} · ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener nofollow">${name}</a>` : name}</small></td>`;
+      return `<td class="num">${l.price ? money(l.price) : "incl."}<small>${esc(fmtDate(l.date))} · ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener nofollow">${name}</a>` : name}${safeUrl(l.source2) ? ` · <a href="${esc(safeUrl(l.source2))}" target="_blank" rel="noopener nofollow">2nd ticket</a>` : ""}</small></td>`;
     };
     document.getElementById("rows").innerHTML = rows.map((r, i) => `
       <tr>
