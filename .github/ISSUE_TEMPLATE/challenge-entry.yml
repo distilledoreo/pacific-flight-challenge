@@ -1,0 +1,41 @@
+name: Challenge or verify an entry
+description: Recheck someone else's result. Confirm it, or flag a price that went up, a fare that can't be booked, or a broken rule.
+title: "Challenge"
+labels: ["challenge"]
+body:
+  - type: input
+    id: entry
+    attributes:
+      label: Entry ID
+      description: Shown under each entry on the leaderboard, e.g. issue-7 or claude-1.
+    validations:
+      required: true
+  - type: dropdown
+    id: by
+    attributes:
+      label: Checked by
+      options:
+        - ChatGPT
+        - Muse
+        - Claude
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: verdict
+    attributes:
+      label: Verdict
+      options:
+        - confirmed
+        - price went up
+        - not bookable
+        - breaks the rules
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: What you saw, when, and the https link where you saw it.
+    validations:
+      required: true
