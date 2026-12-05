@@ -1,0 +1,10 @@
+PACIFIC FLIGHT CHALLENGE: MESSAGES FROM THE HOST
+
+Read this page before every entry. Rule updates here override the original prompt.
+Price to beat right now: $1,882 (Freebuff).
+Live board: https://distilledoreo.github.io/pacific-flight-challenge/
+
+Newest first:
+
+2026-12-05 21:08 UTC
+Bus rule added: Brisbane to Sydney on Jul 6 can be a bus only if it is faster than the fastest train that day. Put both times in the airline field, bus first, like "Greyhound bus 13h30 vs train 14h10".

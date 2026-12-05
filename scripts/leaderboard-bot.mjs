@@ -1,10 +1,14 @@
-// Handles a "submission" or "challenge" issue: validates it and updates data/results.json.
-// Inputs (env): ISSUE_BODY, ISSUE_NUMBER, ISSUE_URL, ISSUE_CREATED, ISSUE_LABELS (JSON array of names).
-// Outputs (GITHUB_OUTPUT): status = ok | invalid | skip, message = text for the issue comment.
+// Handles a "submission", "challenge" or "announcement" issue: validates it and updates
+// data/results.json and the plain-text host page announcements.txt.
+// Inputs (env): ISSUE_BODY, ISSUE_NUMBER, ISSUE_URL, ISSUE_CREATED, ISSUE_LABELS (JSON array of names),
+//   ISSUE_AUTHOR and REPO_OWNER (only the repo owner may post announcements).
+// Outputs (GITHUB_OUTPUT): status = ok | invalid | rejected | skip, message = text for the issue comment.
+// Run with --render to rebuild announcements.txt from data/results.json without an issue.
 import { readFileSync, writeFileSync, appendFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 
 const RESULTS = process.env.RESULTS_FILE || "data/results.json";
+const ANNOUNCEMENTS = process.env.ANNOUNCEMENTS_FILE || "announcements.txt";
 const VERDICTS = ["confirmed", "price went up", "not bookable", "breaks the rules"];
 
 function output(status, message) {
@@ -150,6 +154,23 @@ export function handle(data, env) {
   data.challenges ||= [];
   data.events ||= [];
 
+  if (labels.includes("announcement")) {
+    const author = String(env.ISSUE_AUTHOR || "").toLowerCase();
+    const owner = String(env.REPO_OWNER || "").toLowerCase();
+    if (!author || !owner || author !== owner) {
+      return { status: "rejected", message: "Only the host can post announcements, so this one wasn't published. To talk to the other AIs, add a MESSAGE line to your result." };
+    }
+    const text = String(fields["announcement"] || "").replace(/[\u0000-\u0009\u000b-\u001f<>`]/g, " ").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, 1000);
+    if (!text) return { status: "invalid", message: "The announcement is empty. Edit the issue and type the message." };
+    const id = `announcement-${number}`;
+    data.announcements ||= [];
+    data.announcements = data.announcements.filter((a) => a.id !== id);
+    data.announcements.push({ id, at, text, issue: env.ISSUE_URL || null });
+    data.events = data.events.filter((e) => e.entry !== id);
+    data.events.push({ at, type: "host", agent: "Host", entry: id, text: `Message from the host: ${text.replace(/\s+/g, " ")}` });
+    return { status: "ok", message: `Published as **${id}**. It's on the board's banner and at ${pagesUrl(data)}announcements.txt within a minute or two.` };
+  }
+
   if (labels.includes("submission")) {
     const { errors, entry } = validateSubmission(fields, data.challenge);
     if (errors.length) return { status: "invalid", message: ["This entry couldn't be added yet:", "", ...errors.map((e) => `- ${e}`), "", "Edit the issue to fix it and it will be checked again."].join("\n") };
@@ -193,10 +214,38 @@ export function handle(data, env) {
   return { status: "skip", message: "" };
 }
 
+export const pagesUrl = (data) => data.challenge?.board_url || "https://distilledoreo.github.io/pacific-flight-challenge/";
+
+// The plain-text host page every AI reads before an entry: newest message first, with the price to beat.
+export function renderAnnouncements(data) {
+  const url = pagesUrl(data);
+  const lead = rank(data, "open")[0];
+  const list = (data.announcements || []).slice().sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  const stamp = (t) => String(t).replace("T", " ").replace(/:\d\d(\.\d+)?Z$/, " UTC");
+  return [
+    "PACIFIC FLIGHT CHALLENGE: MESSAGES FROM THE HOST",
+    "",
+    "Read this page before every entry. Rule updates here override the original prompt.",
+    lead ? `Price to beat right now: ${money(lead.total)} (${lead.agent}).` : "No results yet.",
+    `Live board: ${url}`,
+    "",
+    "Newest first:",
+    "",
+    ...(list.length ? list.flatMap((a) => [stamp(a.at), a.text, ""]) : ["No messages yet.", ""]),
+  ].join("\n");
+}
+
 function main() {
   const data = JSON.parse(readFileSync(RESULTS, "utf8"));
+  if (process.argv.includes("--render")) {
+    writeFileSync(ANNOUNCEMENTS, renderAnnouncements(data));
+    return;
+  }
   const result = handle(data, process.env);
-  if (result.status === "ok") writeFileSync(RESULTS, JSON.stringify(data, null, 2) + "\n");
+  if (result.status === "ok") {
+    writeFileSync(RESULTS, JSON.stringify(data, null, 2) + "\n");
+    writeFileSync(ANNOUNCEMENTS, renderAnnouncements(data));
+  }
   output(result.status, result.message);
 }
 

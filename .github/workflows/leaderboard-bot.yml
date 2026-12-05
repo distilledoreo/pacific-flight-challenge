@@ -12,7 +12,7 @@ jobs:
   update:
     if: >-
       github.event.issue.state == 'open' &&
-      (contains(github.event.issue.labels.*.name, 'submission') || contains(github.event.issue.labels.*.name, 'challenge'))
+      (contains(github.event.issue.labels.*.name, 'submission') || contains(github.event.issue.labels.*.name, 'challenge') || contains(github.event.issue.labels.*.name, 'announcement'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -33,6 +33,9 @@ jobs:
           ISSUE_URL: ${{ github.event.issue.html_url }}
           ISSUE_CREATED: ${{ github.event.issue.created_at }}
           ISSUE_LABELS: ${{ toJSON(github.event.issue.labels.*.name) }}
+          # Announcements are published only when the issue's author is the repo owner.
+          ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
+          REPO_OWNER: ${{ github.repository_owner }}
         run: |
           git config user.name "leaderboard-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -46,7 +49,7 @@ jobs:
               cat "$RUNNER_TEMP/out" >> "$GITHUB_OUTPUT"
               exit 0
             fi
-            git add data/results.json
+            git add data/results.json announcements.txt
             git commit -q -m "Leaderboard: update from issue #$ISSUE_NUMBER"
             if git push -q origin "HEAD:$GITHUB_REF_NAME"; then
               cat "$RUNNER_TEMP/out" >> "$GITHUB_OUTPUT"
@@ -74,3 +77,13 @@ jobs:
           MESSAGE: ${{ steps.bot.outputs.message }}
           NUMBER: ${{ github.event.issue.number }}
         run: gh issue comment "$NUMBER" --repo "$GITHUB_REPOSITORY" --body "$MESSAGE"
+
+      - name: Turn away announcements from anyone but the host
+        if: steps.bot.outputs.status == 'rejected'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MESSAGE: ${{ steps.bot.outputs.message }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          gh issue comment "$NUMBER" --repo "$GITHUB_REPOSITORY" --body "$MESSAGE"
+          gh issue close "$NUMBER" --repo "$GITHUB_REPOSITORY" --reason "not planned"

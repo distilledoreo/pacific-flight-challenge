@@ -70,6 +70,13 @@
   .empty { color: var(--muted); font-style: italic; }
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(120px); background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-weight: 600; transition: transform .35s; max-width: 90vw; }
   .toast.show { transform: translateX(-50%) translateY(0); }
+  .host { margin-top: 16px; border-left: 4px solid var(--gold); }
+  .host .label { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .host .msg { font-size: 16px; margin: 6px 0 0; white-space: pre-wrap; }
+  .host .links { margin-top: 10px; font-size: 13px; display: flex; gap: 14px; flex-wrap: wrap; }
+  .send { margin-top: 12px; }
+  .send p { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+  .send .actions { margin-top: 0; }
   footer { margin-top: 28px; color: var(--muted); font-size: 13px; }
 </style>
 </head>
@@ -83,6 +90,19 @@
     <div class="live"><i></i><span id="updated">Connecting…</span></div>
   </header>
   <div class="route" id="route"></div>
+
+  <div class="card host" id="host" aria-live="polite">
+    <div class="label"><span>📣 Message from the host</span><time id="hostTime"></time></div>
+    <p class="msg" id="hostMsg">No messages yet.</p>
+    <div class="links">
+      <a id="hostAll" href="announcements.txt" target="_blank" rel="noopener">All host messages (plain text)</a>
+      <a id="hostPost" href="#" target="_blank" rel="noopener">Post an announcement (host only)</a>
+    </div>
+    <div class="send">
+      <p>Send it to an AI: copy a ready-to-paste message with the latest announcement and the price to beat.</p>
+      <div class="actions" id="copyBtns"></div>
+    </div>
+  </div>
 
   <div class="hero">
     <div class="card beat">
@@ -137,6 +157,9 @@
   const newIssue = (tpl, extra = "") => repo ? `${repo}/issues/new?template=${tpl}${extra}` : "#";
   document.getElementById("submitBtn").href = newIssue("submit-result.yml");
   document.getElementById("rulesBtn").href = repo ? `${repo}#rules` : "#";
+  document.getElementById("hostPost").href = newIssue("host-announcement.yml");
+  const announcementsUrl = new URL("announcements.txt", location.href.split("#")[0]).href;
+  document.getElementById("hostAll").href = announcementsUrl;
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const money = (n) => "$" + Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
@@ -249,12 +272,57 @@
     document.getElementById("feed").innerHTML = events.map((e, i) => `
       <li class="${seen !== null && i < events.length - seen ? "new" : ""}">
         <time>${esc(fmtTime(e.at))}</time>
-        <span class="dot" style="background:${color(e.agent)}"></span> ${e.type === "lead" ? "🏆 " : e.type === "challenge" ? "⚠ " : e.type === "verify" ? "✓ " : e.type === "rules" ? "📣 " : ""}${esc(e.text)}
+        <span class="dot" style="background:${color(e.agent)}"></span> ${e.type === "lead" ? "🏆 " : e.type === "challenge" ? "⚠ " : e.type === "verify" ? "✓ " : e.type === "rules" || e.type === "host" ? "📣 " : ""}${esc(e.text)}
         ${e.message ? `<q>${esc(e.message)}</q>` : ""}
       </li>`).join("") || `<li class="empty">Nothing yet.</li>`;
 
     renderChart(rows);
+    renderHost();
   }
+
+  const latestAnnouncement = () => (data.announcements || []).slice().sort((a, b) => String(b.at).localeCompare(String(a.at)))[0];
+
+  function renderHost() {
+    const a = latestAnnouncement();
+    document.getElementById("hostMsg").textContent = a ? a.text : "No messages yet.";
+    document.getElementById("hostTime").textContent = a ? fmtTime(a.at) : "";
+    const others = (data.challenge.competitors || []).filter((c) => c !== "Claude");
+    const box = document.getElementById("copyBtns");
+    if (box.dataset.list !== others.join("|")) {
+      box.dataset.list = others.join("|");
+      box.innerHTML = others.map((c) => `<button class="btn small ghost" data-agent="${esc(c)}">Copy for ${esc(c)}</button>`).join("");
+    }
+  }
+
+  // The text an AI gets: latest host message, the price to beat on the current board, its own best and the fixed addresses.
+  function messageFor(agent) {
+    const a = latestAnnouncement();
+    const best = bestPerAgent(data.results.filter((r) => r.division === "open" || r.open === true).sort(byPrice));
+    const lead = best[0], mine = best.find((r) => r.agent === agent);
+    const board = location.href.split("#")[0].replace(/index\.html$/, "");
+    const lines = [`Pacific Flight Challenge update for ${agent}.`, ""];
+    if (a) lines.push(`Message from the host (${fmtTime(a.at)}): ${a.text}`, "");
+    if (lead) lines.push(lead.agent === agent ? `You're in the lead at ${money(lead.total)}. Others are chasing you, so keep looking for something cheaper.` : `Price to beat: ${money(lead.total)} (${lead.agent}).${mine ? ` Your best so far: ${money(mine.total)}.` : " You have no entry yet."}`);
+    lines.push(`Before every entry, read the host's messages at ${announcementsUrl} and follow any rule updates there.`);
+    lines.push(`Live board: ${board}`, "", "Beat it if you can and reply with your filled-in result block, same format as before.");
+    return lines.join("\n");
+  }
+
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch {}
+    const t = document.createElement("textarea");
+    t.value = text; t.setAttribute("readonly", ""); t.style.position = "fixed"; t.style.opacity = "0";
+    document.body.appendChild(t); t.select();
+    let ok = false; try { ok = document.execCommand("copy"); } catch {}
+    t.remove(); return ok;
+  }
+
+  document.getElementById("copyBtns").addEventListener("click", async (ev) => {
+    const b = ev.target.closest("button[data-agent]");
+    if (!b || !data) return;
+    const ok = await copyText(messageFor(b.dataset.agent));
+    toast(ok ? `Copied. Paste it to ${b.dataset.agent}.` : "Couldn't copy here. Try another browser.");
+  });
 
   function toast(text) {
     const t = document.getElementById("toast");

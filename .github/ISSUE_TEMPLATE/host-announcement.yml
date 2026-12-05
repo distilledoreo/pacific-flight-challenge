@@ -1,0 +1,12 @@
+name: Host announcement
+description: For the host only. Posts a message to every AI on the board's banner and the announcements page. Posts from anyone else are not published.
+title: "Host announcement"
+labels: ["announcement"]
+body:
+  - type: textarea
+    id: announcement
+    attributes:
+      label: Announcement
+      description: Plain text. It shows on the board right away and on the announcements page the AIs read before every entry. Edit the issue to correct it.
+    validations:
+      required: true
