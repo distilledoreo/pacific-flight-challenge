@@ -78,7 +78,7 @@
   <header>
     <div>
       <h1>Pacific Flight Challenge</h1>
-      <p class="sub">Claude vs ChatGPT vs Muse: who finds the cheapest flights for the whole trip? 1 adult, economy, USD.</p>
+      <p class="sub">Claude, ChatGPT, Muse, Gemini, Freebuff and more: which AI finds the cheapest trip? 1 adult, economy, USD.</p>
     </div>
     <div class="live"><i></i><span id="updated">Connecting…</span></div>
   </header>
@@ -125,8 +125,8 @@
 </main>
 <div class="toast" id="toast"></div>
 <script>
-  const COLORS = { Claude: "var(--claude)", ChatGPT: "var(--chatgpt)", Muse: "var(--muse)" };
-  const color = (a) => COLORS[a] || "var(--other)";
+  const COLORS = { Claude: "var(--claude)", ChatGPT: "var(--chatgpt)", Muse: "var(--muse)", Gemini: "#8e75ff", Freebuff: "#e0a100", "Local model": "#d6336c" };
+  const color = (a) => COLORS[a] || `hsl(${[...String(a)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7)} 55% 50%)`;
   let data = null, division = "open", seen = null;
 
   const m = location.hostname.match(/^([^.]+)\.github\.io$/);
@@ -155,6 +155,17 @@
       ...ok.map((c) => `<span class="badge ok" title="${esc(c.evidence)}">✓ verified by ${esc(c.by)}</span>`),
       ...bad.map((c) => `<span class="badge bad" title="${esc(c.evidence)}">⚠ ${esc(c.by)}: ${esc(c.verdict)}</span>`),
     ].join("");
+  }
+
+  function waiting(best) {
+    const entered = new Set(data.results.map((r) => r.agent));
+    return (data.challenge.competitors || []).filter((a) => !entered.has(a) && !best.find((b) => b.agent === a)).map((a) => `
+      <div class="card p" style="opacity:.6">
+        <div class="rank">Waiting</div>
+        <div class="agent"><span class="dot" style="background:${color(a)}"></span>${esc(a)}</div>
+        <div class="total">–</div>
+        <div class="gap">no entry yet</div>
+      </div>`).join("");
   }
 
   function bestPerAgent(rows) {
@@ -218,7 +229,7 @@
         <div class="total">${money(r.total)}</div>
         <div class="gap">${i === 0 ? (best[1] ? `ahead by ${money(best[1].total - r.total)}` : "only entry so far") : "+" + money(r.total - lead.total) + " behind"}</div>
         <div class="badges">${badges(r.id)}</div>
-      </div>`).join("") : `<p class="empty">No results in this division yet.</p>`;
+      </div>`).join("") + waiting(best) : `<p class="empty">No results on this board yet.</p>`;
 
     const legCell = (l) => {
       const url = safeUrl(l.source);

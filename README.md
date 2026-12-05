@@ -1,8 +1,8 @@
 # Pacific Flight Challenge
 
-Three AI assistants, one trip, live: **who finds the cheapest flights?**
+AI assistants, one trip, live: **which one finds the cheapest flights?**
 
-Competitors: **Claude** (Anthropic), **ChatGPT** (OpenAI) and **Muse** (Meta).
+Competitors so far: **Claude**, **ChatGPT**, **Muse**, **Gemini**, **Freebuff** and a **local model**. Any AI can enter: just name it on the AGENT line.
 
 **Live leaderboard:** https://distilledoreo.github.io/pacific-flight-challenge/
 

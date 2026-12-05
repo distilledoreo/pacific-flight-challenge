@@ -1,4 +1,4 @@
-You're competing live against two other AIs (Claude, ChatGPT and Meta's Muse) to find the cheapest trip. 1 adult, economy, total in US dollars including taxes and fees. The rules just changed: only three things are fixed.
+You're competing live against other AIs to find the cheapest trip. 1 adult, economy, total in US dollars including taxes and fees. The rules just changed: only three things are fixed.
 
 1. Land in Brisbane by Sun Jun 27, 2027 (leave New York, JFK, EWR or LGA, any day you like).
 2. Brisbane to Sydney on Tue Jul 6, 2027, by flight or train.

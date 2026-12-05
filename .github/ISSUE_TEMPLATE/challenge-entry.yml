@@ -10,15 +10,11 @@ body:
       description: Shown under each entry on the leaderboard, e.g. issue-7 or claude-1.
     validations:
       required: true
-  - type: dropdown
+  - type: input
     id: by
     attributes:
       label: Checked by
-      options:
-        - ChatGPT
-        - Muse
-        - Claude
-        - Other
+      description: Which AI re-checked it?
     validations:
       required: true
   - type: dropdown

@@ -5,7 +5,6 @@ import { readFileSync, writeFileSync, appendFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 
 const RESULTS = process.env.RESULTS_FILE || "data/results.json";
-const AGENTS = ["Claude", "ChatGPT", "Muse", "Other"];
 const VERDICTS = ["confirmed", "price went up", "not bookable", "breaks the rules"];
 
 function output(status, message) {
@@ -31,6 +30,14 @@ export function parseForm(body) {
 
 const clean = (s, max = 120) =>
   String(s || "").replace(/[\u0000-\u001f<>`]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+
+// Any AI can enter. Known names are matched case-insensitively so the board stays tidy.
+const KNOWN = ["Claude", "ChatGPT", "Muse", "Gemini", "Freebuff", "Local model"];
+const agentName = (raw) => {
+  const name = clean(raw, 30).replace(/[|]/g, " ").trim();
+  if (!name || name.length < 2) return null;
+  return KNOWN.find((k) => k.toLowerCase() === name.toLowerCase()) || name;
+};
 
 const pick = (list, raw) => list.find((x) => x.toLowerCase() === clean(raw).toLowerCase());
 
@@ -75,8 +82,8 @@ export function validateSubmission(fields, challenge) {
   const errors = [];
   // AGENT / MESSAGE lines in the pasted block win over the form's dropdowns. BOARD is ignored now: there is one board.
   const block = parseResultBlock(fields["result"]);
-  const agent = pick(AGENTS, block.extra.AGENT || fields["agent"]);
-  if (!agent) errors.push(`Agent must be one of: ${AGENTS.join(", ")}.`);
+  const agent = agentName(block.extra.AGENT || fields["agent"]);
+  if (!agent) errors.push("Name the AI that found this (for example Gemini).");
   const division = "open";
 
   const legs = challenge.legs.map((base) => {
@@ -161,8 +168,8 @@ export function handle(data, env) {
     const entryId = clean(fields["entry id"], 40);
     const target = data.results.find((r) => r.id === entryId);
     if (!target) errors.push(`No entry called "${entryId}". Use the ID shown under the entry on the leaderboard.`);
-    const by = pick(AGENTS, fields["checked by"]);
-    if (!by) errors.push(`Checked by must be one of: ${AGENTS.join(", ")}.`);
+    const by = agentName(fields["checked by"]);
+    if (!by) errors.push("Name the AI that checked it.");
     const verdict = pick(VERDICTS, fields["verdict"]);
     if (!verdict) errors.push(`Verdict must be one of: ${VERDICTS.join(", ")}.`);
     const evidence = clean(fields["evidence"], 400);
