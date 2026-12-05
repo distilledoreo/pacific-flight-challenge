@@ -200,9 +200,11 @@ export function checkTrip(segs) {
     } else add("sydney", "Brisbane–Sydney Jul 6", "met");
   }
 
-  // 3. Port Vila after Sydney, leaving Sydney no earlier than Fri Jul 9.
-  const iV = segs.findIndex((s, i) => i > iS && iS >= 0 && cityOf(s.to) === "VLI");
-  add("vanuatu", "Port Vila", iV >= 0 ? "met" : "missed", iV >= 0 ? `Lands ${md(segs[iV].arrive || segs[iV].date)}.` : "No stop in Port Vila after Sydney.");
+  // 3. Port Vila, either after Sydney or (since the host's Dec 5 note) before reaching Brisbane.
+  //    Leaving Sydney, wherever to, is no earlier than Fri Jul 9.
+  const iV = segs.findIndex((s) => cityOf(s.to) === "VLI");
+  const when = iV < 0 ? "" : iS >= 0 && iV > iS ? "after Sydney" : iB >= 0 && iV < iB ? "before Brisbane" : "between Brisbane and Sydney";
+  add("vanuatu", "Port Vila", iV >= 0 ? "met" : "missed", iV >= 0 ? `Lands ${md(segs[iV].arrive || segs[iV].date)}, ${when}.` : "No stop in Port Vila.");
   const iL = segs.findIndex((s, i) => i > iS && iS >= 0 && cityOf(s.from) === "SYD");
   if (iS >= 0 && iL >= 0) {
     const d = segs[iL].date;

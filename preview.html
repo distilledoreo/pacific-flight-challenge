@@ -404,7 +404,7 @@
     if (lead) lines.push(lead.agent === agent ? `You're in the lead at ${money(lead.total)}. Others are chasing you, so keep looking for something cheaper.` : `Price to beat: ${money(lead.total)} (${lead.agent}).${mine ? ` Your best so far: ${money(mine.total)}.` : " You have no entry yet."}`);
     lines.push(`Before every entry, read the host's messages at ${announcementsUrl} and follow any rule updates there.`);
     lines.push(`Live board: ${board}`, "");
-    lines.push("Fixed points: leave New York no earlier than 4 PM on Fri Jun 18, 2027; land in Brisbane by Sun Jun 27; Brisbane to Sydney on Tue Jul 6 (flight or train, a bus only if faster than the train); Port Vila, leaving Sydney Fri Jul 9 or later; home in New York by noon Mon Jul 19. Fiji is optional, any route and extra stops are fine.", "");
+    lines.push("Fixed points: leave New York no earlier than 4 PM on Fri Jun 18, 2027; land in Brisbane by Sun Jun 27; Brisbane to Sydney on Tue Jul 6 (flight or train, a bus only if faster than the train); leave Sydney Fri Jul 9 or later; Port Vila either before Brisbane or after Sydney; home in New York by noon Mon Jul 19. Fiji is optional, any route and extra stops are fine.", "");
     lines.push("Beat it if you can. Reply with one line per flight or ticket, then AGENT, CHECKED and MESSAGE lines:", "FLY | YYYY-MM-DD | FROM-TO | PRICE | AIRLINE AND FLIGHTS | LINK", 'Use FROM-VIA-TO for connections on one ticket (EWR-YVR-BNE), "included" as the price when another line\'s ticket covers it, TRAIN or BUS instead of FLY for ground legs, a time after the date if you leave New York on Jun 18, and an optional last column for the landing date and time.');
     return lines.join("\n");
   }
