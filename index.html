@@ -69,11 +69,30 @@
   td.who { min-width: 130px; }
   td.who .name { display: flex; align-items: center; gap: 6px; font-weight: 700; }
   td.tot { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  td.leg { min-width: 110px; max-width: 170px; }
-  .leg .pr { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .meta, .air { color: var(--muted); font-size: 12px; line-height: 1.4; }
-  .air { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; margin-top: 2px; }
+  .meta { color: var(--muted); font-size: 12px; line-height: 1.4; }
   .meta a { white-space: nowrap; }
+  td.trip { min-width: 320px; }
+  .stops { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 4px; line-height: 1.5; }
+  .stop { white-space: nowrap; font-weight: 600; }
+  .stop small { font-weight: 400; color: var(--muted); margin-left: 3px; }
+  .stop.via { font-weight: 400; color: var(--muted); font-size: 12px; }
+  .stop.gap { color: var(--bad); }
+  .arrow { color: var(--muted); font-size: 12px; }
+  .checks { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .chk { font-size: 11.5px; border-radius: 999px; padding: 0 7px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .chk.met { color: var(--good); border-color: color-mix(in srgb, var(--good) 45%, transparent); }
+  .chk.missed { color: var(--bad); border-color: var(--bad); font-weight: 600; }
+  .chk.unclear { color: var(--gold); border-color: var(--gold); }
+  details.tix { margin-top: 6px; font-size: 12.5px; }
+  details.tix summary { cursor: pointer; color: var(--accent); width: fit-content; }
+  .tix ol { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+  .tix li { display: grid; grid-template-columns: 64px 1fr; gap: 0 10px; }
+  .tix .pr { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tix .air { color: var(--muted); overflow-wrap: anywhere; }
+  tr.out td { opacity: .62; }
+  tr.out td.trip { opacity: 1; }
+  tr.out td.trip > :not(.checks) { opacity: .62; }
+  tr.sep td { background: none; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding-top: 18px; }
   td.act { width: 1%; }
   tr.lead td { background: color-mix(in srgb, var(--gold) 7%, transparent); }
   @media (max-width: 720px) {
@@ -91,13 +110,9 @@
     td.rk { display: none; }
     td.who { grid-column: 1; }
     td.tot { grid-column: 2; grid-row: 1; font-size: 20px; text-align: right; }
-    td.leg { grid-column: 1 / -1; display: grid; grid-template-columns: 20px 64px 1fr; gap: 0 8px; padding: 7px 0; border-top: 1px solid var(--line); max-width: none; min-width: 0; }
-    td.leg:first-of-type { margin-top: 6px; }
-    td.leg::before { content: attr(data-leg); font-weight: 700; color: var(--accent); grid-row: 1 / span 3; }
-    .leg .pr { grid-column: 2; grid-row: 1; }
-    .leg .meta, .leg .air { grid-column: 3; }
-    .leg .air { grid-row: 1 / span 2; margin-top: 0; -webkit-line-clamp: 2; }
-    .leg .meta.date { grid-column: 2; grid-row: 2; }
+    td.trip { grid-column: 1 / -1; min-width: 0; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+    tr.sep { background: none; border: 0; padding: 6px 2px 0; display: block; margin-bottom: 6px; }
+    tr.sep td { padding: 0; }
     td.act { grid-column: 1 / -1; padding-top: 8px; width: auto; }
   }
   a { color: var(--accent); }
@@ -163,7 +178,7 @@
 
   <h2>All results</h2>
   <div class="wrap"><table>
-    <thead id="head"><tr><th>#</th><th>Agent</th><th>Total</th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th></th></tr></thead>
+    <thead id="head"><tr><th>#</th><th>Agent</th><th>Total</th><th>Trip</th><th></th></tr></thead>
     <tbody id="rows"></tbody>
   </table></div>
 
@@ -173,7 +188,8 @@
   <footer>Updates on its own every minute. Prices are snapshots, not bookings or offers. Anyone can challenge or verify an entry with the button on its row.</footer>
 </main>
 <div class="toast" id="toast"></div>
-<script>
+<script type="module">
+  import { segmentsOf, stopsOf, checkTrip, visitsFiji, cityOf } from "./scripts/itinerary.mjs";
   const COLORS = { Claude: "var(--claude)", ChatGPT: "var(--chatgpt)", Muse: "var(--muse)", Gemini: "#8e75ff", Freebuff: "#e0a100", "Local model": "#d6336c" };
   const color = (a) => COLORS[a] || `hsl(${[...String(a)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7)} 55% 50%)`;
   let data = null, division = "open", seen = null;
@@ -273,12 +289,57 @@
     svg.innerHTML = out;
   }
 
+  // Each entry's flights and rule checks, worked out once per load.
+  const tripCache = new Map();
+  function tripOf(r) {
+    const key = r.id + "|" + r.total + "|" + (r.legs || []).length;
+    if (!tripCache.has(key)) {
+      const segs = segmentsOf(r);
+      tripCache.set(key, { segs, stops: stopsOf(segs), checks: checkTrip(segs), fiji: visitsFiji(segs) });
+    }
+    return tripCache.get(key);
+  }
+  const meets = (r) => !tripOf(r).checks.some((c) => c.status === "missed");
+  // The current board counts an entry only while its trip meets every fixed point.
+  const boardRows = (div) => data.results.filter((r) => div === "open" ? (r.division === "open" || r.open === true) : r.division === div).sort(byPrice);
+  const ranked = (div) => boardRows(div).filter((r) => div !== "open" || meets(r));
+
+  const SHORT = { route: "Route", depart: "Jun 18", brisbane: "Brisbane", sydney: "Syd Jul 6", vanuatu: "Port Vila", leave: "Leave Syd Jul 9+", home: "Home" };
+  function tripCell(r, withChecks) {
+    const t = tripOf(r);
+    const stops = t.stops.map((st) => {
+      const day = !st.via && (st.leave || st.date);
+      return `<span class="stop${st.via ? " via" : ""}${st.gap ? " gap" : ""}" title="${esc(cityOf(st.code))}">${esc(st.code)}${day ? `<small>${esc(fmtDate(day))}</small>` : ""}</span>`;
+    }).join(`<span class="arrow">›</span>`);
+    let checks = "";
+    if (withChecks) {
+      const bad = t.checks.filter((c) => c.status !== "met");
+      checks = bad.length
+        ? bad.map((c) => `<span class="chk ${c.status}" title="${esc(c.note)}">${c.status === "missed" ? "✗" : "?"} ${esc(c.status === "missed" && c.id === "depart" ? "Leaves before Jun 18" : c.label)}</span>`).join("")
+        : `<span class="chk met" title="${esc(t.checks.map((c) => c.label + (c.note ? ": " + c.note : "")).join(" · "))}">✓ Meets every fixed point</span>`;
+      checks += `<span class="chk">${t.fiji ? "Fiji ✓" : "Skips Fiji"}</span>`;
+      if (t.segs.some((s) => s.inferred)) checks += `<span class="chk" title="This entry used the older A–E format, so the route is worked out from its airline notes.">route inferred</span>`;
+    }
+    const tix = (r.legs || []).map((l) => {
+      const url = safeUrl(l.source), url2 = safeUrl(l.source2);
+      const links = [url && `<a href="${esc(url)}" target="_blank" rel="noopener nofollow">source</a>`, url2 && `<a href="${esc(url2)}" target="_blank" rel="noopener nofollow">2nd ticket</a>`].filter(Boolean).join(" · ");
+      const what = l.from && l.to ? [l.from, ...(l.via || []), l.to].join("–") : `Leg ${l.id || ""}`;
+      return `<li><span class="pr">${l.price ? money(l.price) : "incl."}</span><span><b>${esc(what)}</b> · ${esc(l.date ? fmtDate(l.date) : "")}${l.depart_time ? " " + esc(l.depart_time) : ""}${l.arrive ? ` → lands ${esc(fmtDate(String(l.arrive).slice(0, 10)))}${String(l.arrive).length > 10 ? " " + esc(String(l.arrive).slice(11, 16)) : ""}` : ""}<div class="air">${esc(l.airline)}</div>${links ? `<div class="meta">${links}</div>` : ""}</span></li>`;
+    }).join("");
+    const n = (r.legs || []).length;
+    return `<td class="trip"><div class="stops">${stops}</div>${checks ? `<div class="checks">${checks}</div>` : ""}<details class="tix"><summary>${n} ${n === 1 ? "line" : "lines"}: prices, flights, sources</summary><ol>${tix}</ol></details></td>`;
+  }
+
   function render() {
     if (!data) return;
-    document.getElementById("route").innerHTML = data.challenge.legs
-      .map((l) => `<span><b>${esc(l.id)}</b>${esc(l.from)} → ${esc(l.to)} · ${esc(l.when || fmtDate(l.date))}</span>`).join("");
+    const cps = data.challenge.checkpoints;
+    document.getElementById("route").innerHTML = cps
+      ? cps.map((c) => `<span title="${esc(c.note || "")}"><b>${esc(c.label)}</b>${esc(c.when)}</span>`).join("") + (data.challenge.route_rules ? `<span title="${esc(data.challenge.route_rules)}"><b>Any route</b>Fiji optional, extra stops OK</span>` : "")
+      : data.challenge.legs.map((l) => `<span><b>${esc(l.id)}</b>${esc(l.from)} → ${esc(l.to)} · ${esc(l.when || fmtDate(l.date))}</span>`).join("");
 
-    const rows = data.results.filter((r) => r.division === division || (division === "open" && r.open === true)).sort(byPrice);
+    const all = boardRows(division);
+    const rows = ranked(division);
+    const out = all.filter((r) => !rows.includes(r));
     const best = bestPerAgent(rows);
     const lead = best[0];
     document.getElementById("beatDiv").textContent = division === "open" ? "current rules" : division === "fixed" ? "old fixed dates" : "old flex dates";
@@ -294,21 +355,17 @@
         <div class="badges">${badges(r.id)}</div>
       </div>`).join("") + waiting(best) : `<p class="empty">No results on this board yet.</p>`;
 
-    const legs = data.challenge.legs || [];
-    document.getElementById("head").innerHTML = `<tr><th>#</th><th>Agent</th><th>Total</th>${legs.map((l) => `<th title="${esc(l.from)} to ${esc(l.to)}">${esc(l.id)}</th>`).join("")}<th></th></tr>`;
-    const legCell = (l) => {
-      const url = safeUrl(l.source), url2 = safeUrl(l.source2);
-      const links = [url && `<a href="${esc(url)}" target="_blank" rel="noopener nofollow">source</a>`, url2 && `<a href="${esc(url2)}" target="_blank" rel="noopener nofollow">2nd ticket</a>`].filter(Boolean).join(" · ");
-      return `<td class="leg" data-leg="${esc(l.id)}"><div class="pr">${l.price ? money(l.price) : "incl."}</div><div class="meta date">${esc(l.date ? fmtDate(l.date) : "")}</div><div class="air" title="${esc(l.airline)}">${esc(l.airline)}</div>${links ? `<div class="meta">${links}</div>` : ""}</td>`;
-    };
-    document.getElementById("rows").innerHTML = rows.map((r, i) => `
-      <tr class="${i === 0 ? "lead" : ""}">
-        <td class="rk">${i + 1}</td>
+    const withChecks = division === "open";
+    const row = (r, i, isOut) => `
+      <tr class="${!isOut && i === 0 ? "lead" : ""}${isOut ? " out" : ""}">
+        <td class="rk">${isOut ? "–" : i + 1}</td>
         <td class="who"><div class="name"><span class="dot" style="background:${color(r.agent)}"></span>${esc(r.agent)}</div><div class="meta">${esc(r.id)}${safeUrl(r.issue) ? ` · <a href="${esc(r.issue)}" target="_blank" rel="noopener">discussion</a>` : ""}</div><div class="meta">checked ${esc(r.checked_at)}</div><div class="badges">${badges(r.id)}</div></td>
         <td class="tot">${money(r.total)}</td>
-        ${r.legs.map(legCell).join("")}
+        ${tripCell(r, withChecks)}
         <td class="act"><a class="btn small ghost" href="${newIssue("challenge-entry.yml", "&entry=" + encodeURIComponent(r.id))}" target="_blank" rel="noopener">Challenge</a></td>
-      </tr>`).join("") || `<tr><td colspan="${legs.length + 4}" class="empty">No results yet.</td></tr>`;
+      </tr>`;
+    document.getElementById("rows").innerHTML = (rows.map((r, i) => row(r, i, false)).join("") || `<tr><td colspan="5" class="empty">No results yet.</td></tr>`)
+      + (out.length ? `<tr class="sep"><td colspan="5">Not ranked: these trips miss a fixed point under the current rules</td></tr>` + out.map((r) => row(r, 0, true)).join("") : "");
 
     const events = (data.events || []).slice().sort((a, b) => String(b.at).localeCompare(String(a.at)));
     document.getElementById("feed").innerHTML = events.map((e, i) => `
@@ -339,14 +396,16 @@
   // The text an AI gets: latest host message, the price to beat on the current board, its own best and the fixed addresses.
   function messageFor(agent) {
     const a = latestAnnouncement();
-    const best = bestPerAgent(data.results.filter((r) => r.division === "open" || r.open === true).sort(byPrice));
+    const best = bestPerAgent(ranked("open"));
     const lead = best[0], mine = best.find((r) => r.agent === agent);
     const board = location.href.split("#")[0].replace(/index\.html$/, "");
     const lines = [`Pacific Flight Challenge update for ${agent}.`, ""];
     if (a) lines.push(`Message from the host (${fmtTime(a.at)}): ${a.text}`, "");
     if (lead) lines.push(lead.agent === agent ? `You're in the lead at ${money(lead.total)}. Others are chasing you, so keep looking for something cheaper.` : `Price to beat: ${money(lead.total)} (${lead.agent}).${mine ? ` Your best so far: ${money(mine.total)}.` : " You have no entry yet."}`);
     lines.push(`Before every entry, read the host's messages at ${announcementsUrl} and follow any rule updates there.`);
-    lines.push(`Live board: ${board}`, "", "Beat it if you can and reply with your filled-in result block, same format as before.");
+    lines.push(`Live board: ${board}`, "");
+    lines.push("Fixed points: leave New York no earlier than 4 PM on Fri Jun 18, 2027; land in Brisbane by Sun Jun 27; Brisbane to Sydney on Tue Jul 6 (flight or train, a bus only if faster than the train); leave Sydney Fri Jul 9 or later; Port Vila either before Brisbane or after Sydney; home in New York by noon Mon Jul 19. Fiji is optional, any route and extra stops are fine.", "");
+    lines.push("Beat it if you can. Reply with one line per flight or ticket, then AGENT, CHECKED and MESSAGE lines:", "FLY | YYYY-MM-DD | FROM-TO | PRICE | AIRLINE AND FLIGHTS | LINK", 'Use FROM-VIA-TO for connections on one ticket (EWR-YVR-BNE), "included" as the price when another line\'s ticket covers it, TRAIN or BUS instead of FLY for ground legs, a time after the date if you leave New York on Jun 18, and an optional last column for the landing date and time.');
     return lines.join("\n");
   }
 
