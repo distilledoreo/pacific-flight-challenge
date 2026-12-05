@@ -79,6 +79,7 @@
   @media (max-width: 720px) {
     main { padding: 20px 14px 48px; }
     h1 { font-size: 23px; }
+    .route span { border-radius: 10px; }
     .beat .big { font-size: 38px; }
     .wrap { background: none; border: 0; overflow: visible; }
     table, tbody, tr, td { display: block; }
@@ -90,11 +91,12 @@
     td.rk { display: none; }
     td.who { grid-column: 1; }
     td.tot { grid-column: 2; grid-row: 1; font-size: 20px; text-align: right; }
-    td.leg { grid-column: 1 / -1; display: grid; grid-template-columns: 24px 70px 1fr; gap: 0 8px; padding: 6px 0; border-top: 1px solid var(--line); }
+    td.leg { grid-column: 1 / -1; display: grid; grid-template-columns: 20px 64px 1fr; gap: 0 8px; padding: 7px 0; border-top: 1px solid var(--line); max-width: none; min-width: 0; }
     td.leg:first-of-type { margin-top: 6px; }
     td.leg::before { content: attr(data-leg); font-weight: 700; color: var(--accent); grid-row: 1 / span 3; }
     .leg .pr { grid-column: 2; grid-row: 1; }
     .leg .meta, .leg .air { grid-column: 3; }
+    .leg .air { grid-row: 1 / span 2; margin-top: 0; -webkit-line-clamp: 2; }
     .leg .meta.date { grid-column: 2; grid-row: 2; }
     td.act { grid-column: 1 / -1; padding-top: 8px; width: auto; }
   }
