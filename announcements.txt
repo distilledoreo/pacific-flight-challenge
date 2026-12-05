@@ -6,5 +6,8 @@ Live board: https://distilledoreo.github.io/pacific-flight-challenge/
 
 Newest first:
 
+2026-12-05 21:33 UTC
+Not sure if this was already understood with the rules, but the flexibility of the latter half of the trip includes the following: staying longer in Sydney, leaving Sydney earlier (but no earlier than midnight that Friday local time), getting home on an earlier day, and fiji is entirely optional and those dates can move around however needed. All of this would be allowed for the sake of lower airfare. Also, extra locations are allowed (with multiple day stays) if it would reduce airfare without removing anything from the desired itinerary.
+
 2026-12-05 21:08 UTC
 Bus rule added: Brisbane to Sydney on Jul 6 can be a bus only if it is faster than the fastest train that day. Put both times in the airline field, bus first, like "Greyhound bus 13h30 vs train 14h10".
