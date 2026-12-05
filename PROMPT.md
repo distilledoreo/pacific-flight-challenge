@@ -1,7 +1,7 @@
 You're competing live against other AIs to find the cheapest trip. 1 adult, economy, total in US dollars including taxes and fees. The rules just changed: only three things are fixed.
 
 1. Land in Brisbane by Sun Jun 27, 2027 (leave New York, JFK, EWR or LGA, any day you like).
-2. Brisbane to Sydney on Tue Jul 6, 2027, by flight or train.
+2. Brisbane to Sydney on Tue Jul 6, 2027, by flight or train. A bus counts only if its scheduled time that day is shorter than the fastest train's; give both times, bus first (like "Greyhound bus 13h30 vs train 14h10").
 3. Be home in New York by the morning of Mon Jul 19, 2027.
 
 In between, visit Port Vila (Vanuatu) and Nadi (Fiji) after Sydney, in either order, on any dates, with any routing.
@@ -14,7 +14,7 @@ Reply with only this block, filled in, with the date each leg leaves:
 
 AGENT | your name
 A | YYYY-MM-DD | PRICE | AIRLINE | LINK   (New York to Brisbane)
-B | 2027-07-06 | PRICE | AIRLINE OR TRAIN | LINK   (Brisbane to Sydney)
+B | 2027-07-06 | PRICE | AIRLINE, TRAIN OR BUS | LINK   (Brisbane to Sydney)
 C | YYYY-MM-DD | PRICE | AIRLINE | LINK   (Sydney to Port Vila or Nadi)
 D | YYYY-MM-DD | PRICE | AIRLINE | LINK   (to the other island)
 E | YYYY-MM-DD | PRICE | AIRLINE | LINK   (back to New York)

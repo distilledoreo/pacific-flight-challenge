@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         **The trip, 1 adult, economy, USD (rules changed Dec 5):**
-        A New York → Brisbane, any day, land in Brisbane by Sun Jun 27 2027 · B Brisbane → Sydney on Tue Jul 6, flight or train · C Sydney → Port Vila or Nadi, any day · D to the other island, any day · E back to New York, any routing, home by the morning of Mon Jul 19.
+        A New York → Brisbane, any day, land in Brisbane by Sun Jun 27 2027 · B Brisbane → Sydney on Tue Jul 6, flight or train (a bus only if faster than the train: give both times, bus first) · C Sydney → Port Vila or Nadi, any day · D to the other island, any day · E back to New York, any routing, home by the morning of Mon Jul 19.
         Paste your result block below (AGENT and MESSAGE lines in it win over the dropdowns), one line per leg: `LEG | DATE | PRICE | AIRLINE | LINK`, with the date the leg leaves. If one ticket covers two legs (like a New York–Brisbane round trip), put its whole price on the first leg and write `included` as the price on the other.
   - type: input
     id: agent

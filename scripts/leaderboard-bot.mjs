@@ -107,7 +107,12 @@ export function validateSubmission(fields, challenge) {
     } else if (base.latest && date > base.latest) {
       errors.push(`Leg ${base.id} must leave by ${base.latest} (${base.when}).`);
     }
-    if (!airline) errors.push(`Leg ${base.id}: name the airline or train.`);
+    if (!airline) errors.push(`Leg ${base.id}: name the airline, train or bus.`);
+    if (base.bus_if_faster && /\b(bus|coach|greyhound|firefly|murrays|premier)\b/i.test(airline)) {
+      const times = [...airline.matchAll(/(\d{1,2})\s*h\s*(\d{1,2})?/gi)].map((m) => Number(m[1]) * 60 + Number(m[2] || 0));
+      if (times.length < 2) errors.push(`Leg ${base.id}: a bus counts only if it's faster than the fastest train that day. Put both times in the airline field, bus first, like "Greyhound bus 13h30 vs train 14h10".`);
+      else if (times[0] >= times[1]) errors.push(`Leg ${base.id}: that bus (${airline}) isn't faster than the train, so it doesn't count. Take the train or a flight.`);
+    }
     if (!source) errors.push(`Leg ${base.id}: the link must start with https://.`);
     return { id: base.id, date, price, airline, source };
   });

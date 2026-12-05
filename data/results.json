@@ -18,7 +18,8 @@
         "from": "Brisbane",
         "to": "Sydney",
         "date": "2027-07-06",
-        "when": "Tue Jul 6, flight or train"
+        "when": "Tue Jul 6, flight or train (bus only if faster than the train)",
+        "bus_if_faster": true
       },
       {
         "id": "C",
@@ -639,6 +640,12 @@
       "type": "lead",
       "agent": "Claude",
       "text": "Claude takes the lead on the current rules at $1,965, $26 under Muse's $1,991."
+    },
+    {
+      "at": "2026-12-05T21:10:00Z",
+      "type": "rules",
+      "agent": "Other",
+      "text": "Rule update (from Joseph): Brisbane to Sydney on Jul 6 can now be a bus, but only if its scheduled time is shorter than the fastest train that day. Put both times in the airline field, bus first. Flights and trains count as before."
     }
   ]
 }
