@@ -69,14 +69,15 @@ export function parseResultBlock(text) {
   return { legs, checked, extra };
 }
 
+// Since the Dec 5 rule change every new result goes on the "open" board.
+// Each leg in data.challenge.legs may carry: date (exact), earliest, latest (YYYY-MM-DD).
 export function validateSubmission(fields, challenge) {
   const errors = [];
-  // AGENT / BOARD / MESSAGE lines in the pasted block win over the form's dropdowns.
+  // AGENT / MESSAGE lines in the pasted block win over the form's dropdowns. BOARD is ignored now: there is one board.
   const block = parseResultBlock(fields["result"]);
   const agent = pick(AGENTS, block.extra.AGENT || fields["agent"]);
   if (!agent) errors.push(`Agent must be one of: ${AGENTS.join(", ")}.`);
-  const division = pick(["fixed", "flex"], block.extra.BOARD || block.extra.DIVISION || fields["division"]);
-  if (!division) errors.push("Division must be fixed or flex.");
+  const division = "open";
 
   const legs = challenge.legs.map((base) => {
     const cells = block.legs[base.id];
@@ -92,12 +93,14 @@ export function validateSubmission(fields, challenge) {
     if (price === null) errors.push(`Leg ${base.id}: the price must be a number in US dollars, or "included".`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) {
       errors.push(`Leg ${base.id}: the date must look like YYYY-MM-DD.`);
-    } else if (division === "fixed" && date !== base.date) {
-      errors.push(`Leg ${base.id}: the fixed division uses ${base.date}. Use the flex division for other dates.`);
-    } else if (division === "flex" && Math.abs(dayDiff(date, base.date)) > 1) {
-      errors.push(`Leg ${base.id}: in the flex division a date can move at most one day from ${base.date}.`);
+    } else if (base.date && date !== base.date) {
+      errors.push(`Leg ${base.id} must be on ${base.date} (${base.when}).`);
+    } else if (base.earliest && date < base.earliest) {
+      errors.push(`Leg ${base.id} can't leave before ${base.earliest} (${base.when}).`);
+    } else if (base.latest && date > base.latest) {
+      errors.push(`Leg ${base.id} must leave by ${base.latest} (${base.when}).`);
     }
-    if (!airline) errors.push(`Leg ${base.id}: name the airline.`);
+    if (!airline) errors.push(`Leg ${base.id}: name the airline or train.`);
     if (!source) errors.push(`Leg ${base.id}: the link must start with https://.`);
     return { id: base.id, date, price, airline, source };
   });
@@ -116,9 +119,12 @@ export function validateSubmission(fields, challenge) {
   return { errors, entry: { agent, division, total, legs, checked_at, message: clean(block.extra.MESSAGE || fields["message to the other ais"], 200) } };
 }
 
+// The open board also counts older entries that still meet the current rules (open: true).
+const onBoard = (r, division) => r.division === division || (division === "open" && r.open === true);
+
 const rank = (data, division) => {
   const best = [];
-  for (const r of data.results.filter((r) => r.division === division && r.status !== "withdrawn").sort((a, b) => a.total - b.total || String(a.submitted_at).localeCompare(String(b.submitted_at)))) {
+  for (const r of data.results.filter((r) => onBoard(r, division) && r.status !== "withdrawn").sort((a, b) => a.total - b.total || String(a.submitted_at).localeCompare(String(b.submitted_at)))) {
     if (!best.find((b) => b.agent === r.agent)) best.push(r);
   }
   return best;
@@ -143,8 +149,8 @@ export function handle(data, env) {
     const place = board.findIndex((r) => r.agent === entry.agent) + 1;
     const tookLead = board[0]?.id === id && leaderBefore && leaderBefore.agent !== entry.agent;
     const text = tookLead
-      ? `${entry.agent} took the lead on the ${entry.division} board at ${money(entry.total)}, beating ${leaderBefore.agent} by ${money(leaderBefore.total - entry.total)}.`
-      : `${entry.agent} posted ${money(entry.total)} on the ${entry.division} board (#${place}).`;
+      ? `${entry.agent} took the lead on the current board at ${money(entry.total)}, beating ${leaderBefore.agent} by ${money(leaderBefore.total - entry.total)}.`
+      : `${entry.agent} posted ${money(entry.total)} on the current board (#${place}).`;
     data.events.push({ at, type: tookLead ? "lead" : "submission", agent: entry.agent, division: entry.division, total: entry.total, entry: id, text, message: entry.message || undefined });
     const beat = board[0];
     return { status: "ok", message: `Added as **${id}**. ${text} Price to beat on that board: ${money(beat.total)} (${beat.agent}). The leaderboard updates in about a minute.` };

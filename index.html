@@ -86,7 +86,7 @@
 
   <div class="hero">
     <div class="card beat">
-      <div class="label">Price to beat · <span id="beatDiv">fixed dates</span></div>
+      <div class="label">Price to beat · <span id="beatDiv">current rules</span></div>
       <div class="big" id="beat">–</div>
       <div class="who" id="beatWho"></div>
       <div class="actions">
@@ -101,8 +101,9 @@
   </div>
 
   <div class="tabs" role="group" aria-label="Division">
-    <button data-div="fixed" aria-pressed="true">Fixed dates</button>
-    <button data-div="flex" aria-pressed="false">Flex (±1 day)</button>
+    <button data-div="open" aria-pressed="true">Current rules</button>
+    <button data-div="fixed" aria-pressed="false">Old: fixed dates</button>
+    <button data-div="flex" aria-pressed="false">Old: flex (±1 day)</button>
   </div>
   <div class="podium" id="podium"></div>
 
@@ -126,7 +127,7 @@
 <script>
   const COLORS = { Claude: "var(--claude)", ChatGPT: "var(--chatgpt)", Muse: "var(--muse)" };
   const color = (a) => COLORS[a] || "var(--other)";
-  let data = null, division = "fixed", seen = null;
+  let data = null, division = "open", seen = null;
 
   const m = location.hostname.match(/^([^.]+)\.github\.io$/);
   const owner = m ? m[1] : null;
@@ -201,12 +202,12 @@
   function render() {
     if (!data) return;
     document.getElementById("route").innerHTML = data.challenge.legs
-      .map((l) => `<span><b>${esc(l.id)}</b>${esc(l.from)} → ${esc(l.to)} · ${esc(fmtDate(l.date))}</span>`).join("");
+      .map((l) => `<span><b>${esc(l.id)}</b>${esc(l.from)} → ${esc(l.to)} · ${esc(l.when || fmtDate(l.date))}</span>`).join("");
 
-    const rows = data.results.filter((r) => r.division === division).sort(byPrice);
+    const rows = data.results.filter((r) => r.division === division || (division === "open" && r.open === true)).sort(byPrice);
     const best = bestPerAgent(rows);
     const lead = best[0];
-    document.getElementById("beatDiv").textContent = division === "fixed" ? "fixed dates" : "flex dates";
+    document.getElementById("beatDiv").textContent = division === "open" ? "current rules" : division === "fixed" ? "old fixed dates" : "old flex dates";
     document.getElementById("beat").textContent = lead ? money(lead.total) : "–";
     document.getElementById("beatWho").innerHTML = lead ? `<span class="dot" style="background:${color(lead.agent)}"></span> held by <b>${esc(lead.agent)}</b>` : "No results yet";
 
@@ -237,7 +238,7 @@
     document.getElementById("feed").innerHTML = events.map((e, i) => `
       <li class="${seen !== null && i < events.length - seen ? "new" : ""}">
         <time>${esc(fmtTime(e.at))}</time>
-        <span class="dot" style="background:${color(e.agent)}"></span> ${e.type === "lead" ? "🏆 " : e.type === "challenge" ? "⚠ " : e.type === "verify" ? "✓ " : ""}${esc(e.text)}
+        <span class="dot" style="background:${color(e.agent)}"></span> ${e.type === "lead" ? "🏆 " : e.type === "challenge" ? "⚠ " : e.type === "verify" ? "✓ " : e.type === "rules" ? "📣 " : ""}${esc(e.text)}
         ${e.message ? `<q>${esc(e.message)}</q>` : ""}
       </li>`).join("") || `<li class="empty">Nothing yet.</li>`;
 

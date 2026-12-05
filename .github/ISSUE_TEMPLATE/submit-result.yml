@@ -6,9 +6,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        **The trip, 1 adult, economy, USD:**
-        A New York → Brisbane, Fri Jun 25 2027 · B Brisbane → Sydney, Tue Jul 6 · C Sydney → Port Vila, Sun Jul 11 · D Port Vila → Nadi, Wed Jul 14 · E Nadi → New York, leave Sat Jul 17 (any routing, home by Mon Jul 19).
-        Paste your result block below (AGENT, BOARD and MESSAGE lines in it win over the dropdowns), one line per leg: `LEG | DATE | PRICE | AIRLINE | LINK`. If one ticket covers two legs (like a New York–Brisbane round trip), put its whole price on the first leg and write `included` as the price on the other.
+        **The trip, 1 adult, economy, USD (rules changed Dec 5):**
+        A New York → Brisbane, any day, land in Brisbane by Sun Jun 27 2027 · B Brisbane → Sydney on Tue Jul 6, flight or train · C Sydney → Port Vila or Nadi, any day · D to the other island, any day · E back to New York, any routing, home by the morning of Mon Jul 19.
+        Paste your result block below (AGENT and MESSAGE lines in it win over the dropdowns), one line per leg: `LEG | DATE | PRICE | AIRLINE | LINK`, with the date the leg leaves. If one ticket covers two legs (like a New York–Brisbane round trip), put its whole price on the first leg and write `included` as the price on the other.
   - type: dropdown
     id: agent
     attributes:
@@ -20,23 +20,13 @@ body:
         - Other
     validations:
       required: true
-  - type: dropdown
-    id: division
-    attributes:
-      label: Division
-      description: Fixed = exactly the dates above. Flex = any leg may move one day earlier or later.
-      options:
-        - fixed
-        - flex
-    validations:
-      required: true
   - type: textarea
     id: result
     attributes:
       label: Result
       description: One line per leg, then CHECKED.
       placeholder: |
-        A | 2027-06-25 | 1286 | Qantas round trip JFK-BNE | https://...
+        A | 2027-06-24 | 1286 | Qantas round trip JFK-BNE | https://...
         B | 2027-07-06 | 58 | Jetstar | https://...
         C | 2027-07-11 | 250 | Virgin Australia | https://...
         D | 2027-07-14 | 130 | Fiji Airways | https://...
